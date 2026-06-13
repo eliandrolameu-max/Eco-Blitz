@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Blitz: Sobrevivência Total</title>
+    <style>
+        :root {
+            --bg: #050811;
+            --txt: #ffffff;
+            --fonte: 16px;
+        }
+
+        .alto-contraste {
+            --bg: #000000;
+            --txt: #ffff00;
+        }
+
+        .fonte-ultra { --fonte: 22px; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Impact', 'Arial Black', sans-serif;
+            background-color: var(--bg);
+            color: var(--txt);
+            font-size: var(--fonte);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            position: relative;
+        }
+
+        /* Controles Superiores */
+        .topo {
+            background-color: #000;
+            padding: 8px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            z-index: 100;
+        }
+        .btn-top {
+            background-color: #ffb703;
+            color: #000;
+            border: none;
+            padding: 5px 12px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-top:focus {
+            outline: 4px solid #00ff66;
+        }
+
+        /* HUD de Energia e Pontos */
+        .painel-placar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.02);
+            border-bottom: 3px solid #ffb703;
+        }
+
+        .velocidade-alerta {
+            font-size: 1.2rem;
+            color: #ffb703;
+            animation: piscarAlerta 0.5s infinite alternate;
+        }
+
+        @keyframes piscarAlerta { from { opacity: 0.4; } to { opacity: 1; } }
+
+        /* BARRA DE ECO-ENERGIA */
+        .barra-vida-container {
+            width: 80%;
+            max-width: 400px;
+            background-color: #333;
+            height: 20px;
+            border-radius: 10px;
+            margin: 8px 0;
+            overflow: hidden;
+            border: 2px solid #fff;
+        }
+        .barra-vida-interna {
+            background: linear-gradient(90deg, #ff0055, #00ff66);
+            width: 100%;
+            height: 100%;
+            transition: width 0.2s ease;
+        }
+
+        /* Caixa de Missão */
+        .caixa-missao {
+            background: #111827;
+            border: 4px dashed #ffb703;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.6rem;
+            width: 90%;
+            max-width: 600px;
+            margin: 10px auto;
+            border-radius: 15px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        /* 🎮 QUADRANTES INTERATIVOS */
+        .grade-botoes {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 12px;
+            padding: 12px;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .botao-quadrante {
+            border: 4px solid #000;
+            border-radius: 20px;
+            font-size: 1.8rem;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 0 #000;
+            transition: transform 0.05s, box-shadow 0.05s;
+        }
+        .botao-quadrante:active, .botao-quadrante:focus {
+            transform: scale(0.96) translateY(4px);
+            box-shadow: none;
+            outline: 4px solid #fff;
+        }
+
+        .b-terra { background-color: #5c3d2e; }
+        .b-agua { background-color: #023e8a; }
+        .b-floresta { background-color: #1b4332; }
+        .b-tecnologia { background-color: #4c0519; }
+
+        .tecla { font-size: 0.8rem; background: rgba(0,0,0,0.5); padding: 2px 6px; border-radius: 4px; margin-top: 5px; }
+
+        /* TELA DE OVERLAY FINAL */
+        .painel-final {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .cartaz-regras {
+            background: #111;
+            border: 5px solid #00ff66;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 600px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 30px #00ff66;
+        }
+
+        .regra-item {
+            font-size: 1.4rem;
+            margin: 15px 0;
+            color: #fff;
+            text-align: left;
+        }
+
+        .btn-reiniciar {
+            background-color: #ffb703;
+            color: #000;
+            font-size: 1.8rem;
+            padding: 15px 40px;
+            border-radius: 15px;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-reiniciar:focus {
+            outline: 4px solid #00ff66;
+        }
+
+        .btn-play-inicial {
+            position: absolute;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #00ff66; color: black; font-size: 2.5rem;
+            padding: 25px 60px; border-radius: 20px; cursor: pointer; z-index: 500;
+            border: 4px solid white; box-shadow: 0 0 30px rgba(0,255,102,0.5);
+        }
+        .btn-play-inicial:focus {
+            outline: 5px solid #ffb703;
+        }
+
+        /* SISTEMA DE RECOMPENSA E MULTIPLICADORES */
+        .hud-extras {
+            display: flex;
+            gap: 20px;
+            margin-top: 5px;
+            font-size: 1.2rem;
+        }
+        .combo-badge {
+            background: #ff0055;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+            animation: pulse 0.3s infinite alternate;
+        }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+        .floating-text {
+            position: absolute;
+            color: #00ff66;
+            font-size: 2.5rem;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            z-index: 999;
+            text-shadow: 2px 2px 0px #000;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+            100% { opacity: 0; transform: translate(-50%, -120%) scale(1.2); }
+        }
+
+        .medalha-container {
+            font-size: 3rem;
+            margin: 15px 0;
+            animation: bounce 1s infinite alternate;
+        }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+
+    <nav class="topo" aria-label="Acessibilidade e Controles">
+        <button class="btn-top" onclick="mudarContraste()" id="btn-contraste">🌓 Contraste</button>
+        <button class="btn-top" onclick="mudarLetra()" id="btn-fonte">🔍 Fonte</button>
+        <button class="btn-top" onclick="mudarSom()" id="btn-som">🔊 Som: Ativo</button>
+    </nav>
+
+    <header class="painel-placar" aria-label="Painel de Pontos e Eco Energia">
+        <div id="id-alerta-vel" class="velocidade-alerta" style="display: none;" role="alert">⚠️ VELOCIDADE AUMENTADA! ⚠️</div>
+        <div style="font-size: 1.8rem;" id="txt-pontos-container">PONTOS: <span id="id-pontos" style="color:#ffb703;">0</span></div>
+        
+        <div class="hud-extras">
+            <span id="id-combo" class="combo-badge" role="status">COMBO X2 🔥</span>
+        </div>
+
+        <div class="barra-vida-container" aria-label="Barra de energia vital ecológica">
+            <div class="barra-vida-interna" id="id-vida" style="width: 100%;"></div>
+        </div>
+    </header>
+
+    <section class="caixa-missao" id="id-caixa-missao" aria-live="assertive" role="alert">
+        PREPARADO PARA O ECO-BLITZ SURVIVAL?
+    </section>
+
+    <main class="grade-botoes" id="id-arena" style="opacity: 0.2; pointer-events: none;">
+        <button class="botao-quadrante b-terra" id="btn-opt-terra" onclick="testarEscolha('terra', event)">🟫 SOLO PROTEGIDO <span class="tecla">Esquerda / A / 4</span></button>
+        <button class="botao-quadrante b-agua" id="btn-opt-agua" onclick="testarEscolha('agua', event)">💧 IRRIGAR RAÍZ <span class="tecla">Cima / W / 8</span></button>
+        <button class="botao-quadrante b-floresta" id="btn-opt-floresta" onclick="testarEscolha('floresta', event)">🌳 REFLORESTAR <span class="tecla">Baixo / S / 2</span></button>
+        <button class="botao-quadrante b-tecnologia" id="btn-opt-tech" onclick="testarEscolha('tech', event)">🛸 USAR DRONES <span class="tecla">Direita / D / 6</span></button>
+    </main>
+
+    <button class="btn-play-inicial" id="id-btn-start" onclick="ligarEngineGincana()">JOGAR! 🚀</button>
+
+    <div class="painel-final" id="id-tela-final" role="dialog" aria-modal="true">
+        <div class="cartaz-regras">
+            <h2 style="font-size: 2.2rem; color: #00ff66; margin-bottom: 15px;">🧠 GRAVE ISSO NA CABEÇA:</h2>
+            <div class="regra-item">1️⃣ <b>O SOLO:</b> Nunca deve ficar exposto! O plantio direto evita a erosão.</div>
+            <div class="regra-item">2️⃣ <b>A ÁGUA:</b> É recurso sagrado! Use gotejamento tecnológico, zero desperdício.</div>
+            <div class="regra-item">3️⃣ <b>A TECNOLOGIA:</b> É a maior aliada da natureza! Drones e dados salvam biomas.</div>
+            
+            <div id="id-medalha" class="medalha-container">🏅</div>
+
+            <p style="margin-top: 20px; font-size: 1.2rem; color: #ffb703;" id="id-txt-resultado-gincana"></p>
+        </div>
+        <button class="btn-reiniciar" onclick="window.location.reload()">🔄 JOGAR DE NOVO</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let vida = 100;
+        let itemCorreto = "";
+        let rodando = false;
+        let audioOn = true;
+        
+        let tempoLimiteAcao = 3500; 
+        let loopAcaoForcada;
+        let loopDrenagemVida;
+
+        let comboCount = 0;
+        let audioCtx = null;
+        let bloqueioCliqueRapido = false;
+
+        const tarefas = [
+            { id: "terra", fala: "Proteja o Solo!", texto: "🚨 Alerta de Erosão! Proteja o Solo!" },
+            { id: "agua", fala: "Economize Água!", texto: "🚨 Seca nos Mananciais! Economize Água!" },
+            { id: "floresta", fala: "Plante Árvores!", texto: "🚨 Desmatamento Detectado! Plante Árvores!" },
+            { id: "tech", fala: "Ative a Tecnologia!", texto: "🚨 Pragas na Lavoura! Ative os Drones!" }
+        ];
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(tipo) {
+            if (!audioOn) return;
+            initAudio();
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (tipo === 'hit') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320 + (comboCount * 40), audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(640 + (comboCount * 40), audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.12);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+            } else if (tipo === 'miss') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.25);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+            } else if (tipo === 'gameover') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(330, audioCtx.currentTime + 0.15);
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+
+        function criarEfeitoTextoFlutuante(texto, x, y) {
+            let el = document.createElement("div");
+            el.className = "floating-text";
+            el.innerText = texto;
+            el.style.left = (x || window.innerWidth / 2) + "px";
+            el.style.top = (y || window.innerHeight / 2) + "px";
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 600);
+        }
+
+        function berrar(texto) {
+            if ('speechSynthesis' in window && audioOn) {
+                window.speechSynthesis.cancel();
+                let f = new SpeechSynthesisUtterance(texto);
+                f.lang = 'pt-BR';
+                f.rate = 1.35; 
+                window.speechSynthesis.speak(f);
+            }
+        }
+
+        function ligarEngineGincana() {
+            initAudio();
+            score = 0;
+            vida = 100;
+            tempoLimiteAcao = 3500;
+            comboCount = 0;
+            rodando = true;
+            bloqueioCliqueRapido = false;
+
+            document.getElementById("id-combo").style.display = "none";
+            document.getElementById("id-btn-start").style.display = "none";
+            document.getElementById("id-arena").style.opacity = "1";
+            document.getElementById("id-arena").style.pointerEvents = "all";
+
+            document.getElementById("btn-opt-terra").focus();
+
+            berrar("Modo Sobrevivência Ativo! Vá rápido ou a energia cai!");
+            gerarCicloFrenetico();
+
+            loopDrenagemVida = setInterval(() => {
+                if (!rodando) return;
+                vida -= 2; 
+                document.getElementById("id-vida").style.width = vida + "%";
+                if (vida <= 0) pararTudoEMostrarRegras();
+            }, 250);
+        }
+
+        function gerarCicloFrenetico() {
+            if (!rodando) return;
+            if (loopAcaoForcada) clearTimeout(loopAcaoForcada);
+
+            let missao = tarefas[Math.floor(Math.random() * tarefas.length)];
+            itemCorreto = missao.id;
+
+            document.getElementById("id-caixa-missao").innerText = missao.texto;
+            berrar(missao.fala);
+
+            bloqueioCliqueRapido = false;
+
+            loopAcaoForcada = setTimeout(() => {
+                comboCount = 0; 
+                document.getElementById("id-combo").style.display = "none";
+                playSound('miss');
+
+                vida -= 15; 
+                document.getElementById("id-vida").style.width = vida + "%";
+                if (vida <= 0) {
+                    pararTudoEMostrarRegras();
+                } else {
+                    gerarCicloFrenetico();
+                }
+            }, tempoLimiteAcao);
+        }
+
+        function testarEscolha(idClicado, evento) {
+            if (!rodando || bloqueioCliqueRapido) return;
+            bloqueioCliqueRapido = true;
+
+            let posX = evento ? evento.clientX : window.innerWidth / 2;
+            let posY = evento ? evento.clientY : window.innerHeight / 2;
+
+            if (idClicado === itemCorreto) {
+                comboCount++;
+                
+                let multiplicador = Math.min(5, Math.floor(comboCount / 3) + 1);
+                let pontosGanhos = 10 * multiplicador;
+                
+                score += pontosGanhos;
+                vida = Math.min(100, vida + 15); 
+                document.getElementById("id-pontos").innerText = score;
+
+                if (multiplicador > 1) {
+                    let badge = document.getElementById("id-combo");
+                    badge.innerText = `COMBO X${multiplicador} 🔥`;
+                    badge.style.display = "inline-block";
+                }
+
+                playSound('hit');
+                criarEfeitoTextoFlutuante(`+${pontosGanhos}`, posX, posY);
+
+                if (score % 30 === 0 && tempoLimiteAcao > 1200) {
+                    tempoLimiteAcao -= 400; 
+                    document.getElementById("id-alerta-vel").style.display = "block";
+                    setTimeout(() => { document.getElementById("id-alerta-vel").style.display = "none"; }, 1000);
+                }
+
+                document.body.style.backgroundColor = "#1b4332";
+                setTimeout(() => { document.body.style.backgroundColor = "var(--bg)"; }, 150);
+            } else {
+                comboCount = 0; 
+                document.getElementById("id-combo").style.display = "none";
+                playSound('miss');
+
+                vida -= 20; 
+                document.getElementById("id-vida").style.width = vida + "%";
+                
+                document.body.style.backgroundColor = "#5a0000";
+                setTimeout(() => { document.body.style.backgroundColor = "var(--bg)"; }, 150);
+                
+                if (vida <= 0) { pararTudoEMostrarRegras(); return; }
+            }
+
+            setTimeout(gerarCicloFrenetico, 50);
+        }
+
+        function pararTudoEMostrarRegras() {
+            rodando = false;
+            clearInterval(loopDrenagemVida);
+            if (loopAcaoForcada) clearTimeout(loopAcaoForcada);
+
+            playSound('gameover');
+            document.getElementById("id-tela-final").style.display = "flex";
+            
+            let medalha = "🥉 BRONZE";
+            let medalhaIcon = "🥉";
+            if (score >= 150) { medalha = "💎 DIAMANTE AGRO-TECH"; medalhaIcon = "💎"; }
+            else if (score >= 90) { medalha = "🥇 OURO"; medalhaIcon = "🥇"; }
+            else if (score >= 50) { medalha = "🥈 PRATA"; medalhaIcon = "🥈"; }
+
+            document.getElementById("id-medalha").innerText = medalhaIcon;
+
+            let msgFinal = `Sua Classificação: ${medalha}!\nVocê acumulou ${score} pontos na gincana tecnológica. Lembre-se dessas regras para a vida real e para o Concurso Agrinho!`;
+            document.getElementById("id-txt-resultado-gincana").innerText = msgFinal;
+
+            let textoInjecao = `Gincana encerrada! Sua medalha é de ${medalha}. Grave isso na cabeça. Um: O solo nunca deve ficar exposto, use o plantio direto. Dois: A água é sagrada, use gotejamento eletrônico sem desperdício. Três: A tecnologia é a maior aliada da natureza. Parabéns por jogar.`;
+            berrar(textoInjecao);
+        }
+
+        window.addEventListener("keydown", function(e) {
+            if (!rodando) return;
+            
+            if (e.code === "ArrowLeft" || e.code === "KeyA" || e.code === "Numpad4") { 
+                e.preventDefault(); testarEscolha("terra", null); 
+            }
+            if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Numpad8") { 
+                e.preventDefault(); testarEscolha("agua", null); 
+            }
+            if (e.code === "ArrowDown" || e.code === "KeyS" || e.code === "Numpad2") { 
+                e.preventDefault(); testarEscolha("floresta", null); 
+            }
+            if (e.code === "ArrowRight" || e.code === "KeyD" || e.code === "Numpad6") { 
+                e.preventDefault(); testarEscolha("tech", null); 
+            }
+        });
+function mudarContraste() { document.body.classList.toggle("alto-contraste"); }
+          function mudarSom() {
+            audioOn = !audioOn;
+            document.getElementById("btn-som").innerText = audioOn ? "🔊 Som: Ativo" : "🔇 Som: Mutado";
+            if (!audioOn) {
+                window.speechSynthesis.cancel();
+            }
+        
+        }
+    </script>
+</body>
+</html>
